@@ -8,7 +8,7 @@ identifier. All collaborating clients must use the same ordering implementation.
 
 The operation's `clientId` is the persisted browser identity supplied by the
 initialized Socket Client. `frameId` identifies its existing page/frame context.
-`user_id` remains useful author metadata but does not participate in ordering.
+`userId` remains useful author metadata but does not participate in ordering.
 The local API rejects ordinary edits before client/frame identity is available;
 it does not invent a fallback browser ID. Scope remains `array/object/key`.
 

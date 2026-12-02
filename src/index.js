@@ -99,7 +99,7 @@ function spliceString(str, index, count, add) {
  * @environment client
  */
 async function getObject(data) {
-    if (['_id', 'organization_id'].includes(data.key)) return;
+    if (['_id', 'organizationId'].includes(data.key)) return;
     const name = getName(data);
     const object = objects[name] ||= {};
     if (object.loading) return object.loading;
@@ -220,7 +220,7 @@ function insertChange(data) {
         length: data.length || 0,
         clientId: remote ? data.clientId : getClientId() || (data.scope && 'local'),
         frameId: data.frameId || frameId || (data.scope && 'local'),
-        user_id: data.user_id || globalThis.localStorage?.getItem('user_id'),
+        userId: data.userId || globalThis.localStorage?.getItem('userId'),
         type: data.value ? 'insert' : 'delete'
     };
     if (!Number.isInteger(change.start) || change.start < 0 ||
@@ -673,7 +673,7 @@ async function createSnapshot(data, countThreshold = 5000, timeGracePeriodMs = 7
     for (let i = 0; i < object.changeLog.length; i++) {
         let change = object.changeLog[i];
         if (change && change.type !== 'snapshot') {
-            let identifier = change.user_id || change.clientId || 'system';
+            let identifier = change.userId || change.clientId || 'system';
             // Overwrites previous entries, leaving only the very last known index per user
             latestUserChanges.set(identifier, { index: i, timestamp: ulidDecode(change.id) });
         }
