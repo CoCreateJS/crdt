@@ -39,7 +39,7 @@ test('read=false initializes and preserves empty text after deleting all content
     await s.api.updateText({...field,start:0,value:'hello'});
     await s.api.updateText({...field,start:0,length:5,value:''});
     assert.equal(await s.api.getText(field),'');
-    assert.equal(s.requests.filter(r=>r.method==='object.read').length,0);
+    assert.equal(s.requests.filter(r=>r.method==='db.object.read').length,0);
 });
 
 test('IDs reach peers, duplicates apply once and remote packets are not rebroadcast', async () => {
