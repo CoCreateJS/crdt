@@ -109,7 +109,7 @@ async function getObject(data) {
         let changeLog = [];
         if (!data.scope && data.read !== 'false' && !data.newObject) {
             const response = await crud.send({
-                method: 'db.object.read', array: 'crdt',
+                execute: 'db.object.read', array: 'crdt',
                 object: { filter: { query: { name }, limit: 1 } }
             });
             changeLog = response?.object?.[0]?.changeLog || [];
@@ -174,7 +174,7 @@ async function checkDb(data, flag) {
     if (data.newObject) {
         string = data.newObject;
     } else {
-        let response = await crud.send({ method: 'db.object.read', array, object: { _id: object, key } });
+        let response = await crud.send({ execute: 'db.object.read', array, object: { _id: object, key } });
         string = crud.getValueFromObject(response.object[0], key);
     }
 
@@ -313,7 +313,7 @@ function insertChange(data) {
  */
 function broadcastChange(data) {
     crud.socket.send({
-        method: "crdt",
+        execute: "crdt",
         broadcastSender: false,
         broadcastClient: true,
         data
@@ -346,7 +346,7 @@ function localChange(data, string) {
 function persistChange(data, change) {
     let name = getName(data);
     let Data = {
-        method: 'db.object.update',
+        execute: 'db.object.update',
         array: 'crdt',
         object: {
             name,
@@ -561,7 +561,7 @@ async function updateText(data) {
 
             let wholestring = await getText(data);
             return crud.send({
-                method: 'db.object.update',
+                execute: 'db.object.update',
                 array: data.array,
                 object: {
                     _id: data.object,
@@ -717,7 +717,7 @@ async function createSnapshot(data, countThreshold = 5000, timeGracePeriodMs = 7
     // 5. Persist the newly compressed array to the database
     if (isRealtime(data) && data.save !== "false") {
         crud.send({
-            method: 'db.object.update',
+            execute: 'db.object.update',
             array: 'crdt',
             object: {
                 name,
