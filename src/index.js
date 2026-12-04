@@ -20,8 +20,7 @@
 // you must obtain a commercial license from CoCreate LLC.
 // For details, visit <https://CoCreateJS.com/licenses/> or contact us at sales@CoCreateJS.com.
 
-import { crudClient as crud } from '@cocreate/crud/client';
-import { ulid, ulidDecode } from '@cocreate/utils';
+import { getValueFromObject, ulid, ulidDecode } from '@cocreate/utils';
 import { prepareChange, replaySequence, inverseChange, textDiff } from './sequence.js';
 import { anchorSelection, resolveSelection } from './selection.js';
 import { assignRun, clearRun, reconcileRuns } from './runs.js';
@@ -40,8 +39,8 @@ import { assignRun, clearRun, reconcileRuns } from './runs.js';
 
 const objects = Object.create(null);
 // Read browser identity when creating an operation, after Socket Client initializes.
-const getClientId = () => crud.socket.clientId;
-const frameId = crud.socket.frameId;
+const getClientId = () => window.CoCreate?.socket?.clientId;
+const getFrameId = () => window.CoCreate?.socket?.frameId;
 let lastLocalId = '';
 let selectionClock = 0;
 function nextId(minimum = '') {
@@ -108,7 +107,7 @@ async function getObject(data) {
     object.loading = (async () => {
         let changeLog = [];
         if (!data.scope && data.read !== 'false' && !data.newObject) {
-            const response = await crud.send({
+            const response = await window.CoCreate.db.execute({
                 execute: 'db.object.read', array: 'crdt',
                 object: { filter: { query: { name }, limit: 1 } }
             });
@@ -123,7 +122,7 @@ async function getObject(data) {
             object.changeLog.push({
                 id: nextId(), start: 0, length: 0, value: String(data.initialValue),
                 type: 'insert', history: true, clientId: getClientId() || 'local',
-                frameId: frameId || 'local'
+                frameId: getFrameId() || 'local'
             });
         }
         object.changeIds = new Set(object.changeLog.flatMap(change => [change.id, ...(change.seenIds || [])]));
@@ -174,8 +173,8 @@ async function checkDb(data, flag) {
     if (data.newObject) {
         string = data.newObject;
     } else {
-        let response = await crud.send({ execute: 'db.object.read', array, object: { _id: object, key } });
-        string = crud.getValueFromObject(response.object[0], key);
+        let response = await window.CoCreate.db.execute({ execute: 'db.object.read', array, object: { _id: object, key } });
+        string = getValueFromObject(response.object[0], key);
     }
 
     if (string && typeof string !== 'string') string = "";
@@ -190,7 +189,7 @@ async function checkDb(data, flag) {
         let suffix = '';
         for (let i = 0; i < 16; i++) suffix += alphabet[digest[i] & 31];
         insertChange({ ...data, id: '0000000000' + suffix, value: string,
-            start: 0, length: 0, frameId, history: true });
+            start: 0, length: 0, frameId: getFrameId(), history: true });
     }
 
     return string || '';
@@ -212,14 +211,14 @@ function insertChange(data) {
     data = payloadData;
     const object = objects[getName(data)];
     if (!object?.changeLog) return false;
-    const remote = !!data.frameId && data.frameId !== frameId;
+    const remote = !!data.frameId && data.frameId !== getFrameId();
     let change = {
         ...data,
         history: data.history,
         id: data.id || nextId(object.changeLog.at(-1)?.id), value: data.value || '', start: data.start,
         length: data.length || 0,
         clientId: remote ? data.clientId : getClientId() || (data.scope && 'local'),
-        frameId: data.frameId || frameId || (data.scope && 'local'),
+        frameId: data.frameId || getFrameId() || (data.scope && 'local'),
         userId: data.userId || globalThis.localStorage?.getItem('userId'),
         type: data.value ? 'insert' : 'delete'
     };
@@ -312,7 +311,7 @@ function insertChange(data) {
  * @environment client
  */
 function broadcastChange(data) {
-    crud.socket.send({
+    window.CoCreate.socket.send({
         execute: "crdt",
         broadcastSender: false,
         broadcastClient: true,
@@ -370,23 +369,30 @@ function persistChange(data, change) {
         metadata: 'crdt-change'
     };
 
-    crud.send(Data);
+    window.CoCreate.db.execute(Data);
 }
 
 // WebSocket listener for incoming remote CRDT changes
-crud.socket.listen('crdt', function (response) {
+function handleSocketChange(response) {
     let data = { ...response.data, socketId: response.socketId || response.data.socketId };
     let name = getName(data);
     let object = objects[name];
 
     if (object) {
         // Only insert if it originated from a different frame/browser
-        if (data.frameId !== frameId) {
+        if (data.frameId !== getFrameId()) {
             if (object.loading) object.pendingChanges.push({ ...data });
             else receiveChange({ ...data });
         }
     }
-});
+}
+
+function initSocket() {
+    window.CoCreate.socket.listen('crdt', handleSocketChange);
+}
+
+if (window.CoCreate?.socket) initSocket();
+else document.addEventListener('socketLoaded', initSocket, { once: true });
 
 function receiveChange(data) {
     if (data.type === 'selection') {
@@ -446,7 +452,7 @@ function selectionDetails(object) {
  */
 function getSelection(data) {
     const object = objects[getName(data)];
-    const sender = JSON.stringify([data.clientId ?? getClientId(), data.frameId ?? frameId]);
+    const sender = JSON.stringify([data.clientId ?? getClientId(), data.frameId ?? getFrameId()]);
     const entry = object?.selections?.get(sender);
     return entry ? resolveSelection(object.sequence, entry.selection) : undefined;
 }
@@ -467,10 +473,10 @@ async function updateSelection(data) {
     let object = objects[getName(data)];
     if (!object?.sequence || object.loading) object = await getObject(data);
     if (!object) return;
-    if (isRealtime(data) && (!getClientId() || !frameId))
+    if (isRealtime(data) && (!getClientId() || !getFrameId()))
         throw new Error('Socket Client must initialize before sharing selection.');
     const payload = { array: data.array, object: data.object, key: data.key,
-        clientId: getClientId() || 'local', frameId: frameId || 'local',
+        clientId: getClientId() || 'local', frameId: getFrameId() || 'local',
         realtime: data.realtime, type: 'selection', presence: data.presence,
         selection: anchorSelection(object.sequence, data.selection) };
     const previous = object.selections?.get(JSON.stringify([payload.clientId, payload.frameId]));
@@ -560,7 +566,7 @@ async function updateText(data) {
             if (data.upsert === undefined) data.upsert = true;
 
             let wholestring = await getText(data);
-            return crud.send({
+            return window.CoCreate.db.execute({
                 execute: 'db.object.update',
                 array: data.array,
                 object: {
@@ -703,7 +709,7 @@ async function createSnapshot(data, countThreshold = 5000, timeGracePeriodMs = 7
     const lastCompressedChange = logToCompress[logToCompress.length - 1];
     const snapshotChange = {
         id: lastCompressedChange.id, type: 'snapshot', format: 2,
-        value: prefix.text, start: 0, length: 0, clientId: getClientId(), frameId,
+        value: prefix.text, start: 0, length: 0, clientId: getClientId(), frameId: getFrameId(),
         sequence: [...prefix.nodes.values()].map(node => ({ ...node, deletedBy: [...node.deletedBy] })),
         seenIds: [...prefix.seenIds], version: true
     };
@@ -716,7 +722,7 @@ async function createSnapshot(data, countThreshold = 5000, timeGracePeriodMs = 7
 
     // 5. Persist the newly compressed array to the database
     if (isRealtime(data) && data.save !== "false") {
-        crud.send({
+        window.CoCreate.db.execute({
             execute: 'db.object.update',
             array: 'crdt',
             object: {
@@ -751,7 +757,7 @@ function getName(data) {
  */
 function endRun(data) {
     clearRun(objects[getName(data)], getClientId() || (data.scope && 'local'),
-        frameId || (data.scope && 'local'));
+        getFrameId() || (data.scope && 'local'));
 }
 
 export default { getText, updateText, replaceText, undoText, redoText, updateSelection, getSelection, getSelections, endRun };

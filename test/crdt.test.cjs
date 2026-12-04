@@ -6,23 +6,22 @@ const field = { array: 'notes', object: 'record', key: 'content', read: 'false',
 function setup({ read, ids, frame = 'local', client = frame } = {}) {
     let counter = 0;
     const events = [], packets = [], requests = [], listeners = {};
-    const crud = {
-        socket: { clientId: client, frameId: frame,
-            listen: (name, fn) => listeners[name] = fn,
-            send: packet => packets.push(structuredClone(packet)) },
-        getValueFromObject: (object, key) => object?.[key],
-        send: async request => {
+    const socket = { clientId: client, frameId: frame,
+        listen: (name, fn) => listeners[name] = fn,
+        send: packet => packets.push(structuredClone(packet)) };
+    const db = {
+        execute: async request => {
             requests.push(structuredClone(request));
             return read ? read(request) : { object: [] };
         }
     };
-    const context = vm.createContext({ crud, uuid: () => 'uuid',
+    const context = vm.createContext({ getValueFromObject: (object, key) => object?.[key], uuid: () => 'uuid',
         ulid: () => ids?.shift() || String(++counter).padStart(26, '0'),
         ulidDecode: id => Number(id.slice(0,10)),
         localStorage: { getItem: () => 'user' }, console,
         crypto: require('node:crypto').webcrypto, TextEncoder,
         CustomEvent: class { constructor(name, options) { this.type=name; this.detail=options.detail; } },
-        window: { dispatchEvent: event => events.push(event) }
+        window: { CoCreate: { db, socket }, dispatchEvent: event => events.push(event) }
     });
     const source = fs.readFileSync('src/index.js','utf8').replace(/\r\r\n/g,'\n')
         .replace(/^import .*;\n/gm,'').replace(/export default (.*);/, 'globalThis.api = $1; globalThis.internal = { objects, getName, viewVersion, createSnapshot };');
@@ -30,7 +29,7 @@ function setup({ read, ids, frame = 'local', client = frame } = {}) {
     const selection = fs.readFileSync('src/selection.js','utf8').replace(/^export /gm,'');
     const runs = fs.readFileSync('src/runs.js','utf8').replace(/^export /gm,'');
     vm.runInContext(sequence + '\n' + selection + '\n' + runs + '\n' + source,context);
-    return { api: context.api, internal: context.internal, events, packets, requests, socket: crud.socket,
+    return { api: context.api, internal: context.internal, events, packets, requests, socket,
         remote: (data, socketId) => listeners.crdt({ data: structuredClone(data), socketId }) };
 }
 
