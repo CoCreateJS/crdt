@@ -1,3 +1,20 @@
+# [3.0.0](https://github.com/CoCreateJS/crdt/compare/v2.0.2...v3.0.0) (2026-12-04)
+
+
+* feat!: use camelCase identity fields ([afd6f56](https://github.com/CoCreateJS/crdt/commit/afd6f568e5a05d79a4853dd33eae96842b268d95))
+
+
+### Bug Fixes
+
+* align CRUD methods with DB namespace ([b6753c2](https://github.com/CoCreateJS/crdt/commit/b6753c2851448e3da3943c46a7537618c30f1fe1))
+* remove localStorage dependency and use globalThis.localStorage ([fe32131](https://github.com/CoCreateJS/crdt/commit/fe32131ffa85485c138dce9bb61b12fa30489d21))
+* standardize execute database payloads ([6470de2](https://github.com/CoCreateJS/crdt/commit/6470de2881daa881235585365e6f3fac768fea93))
+
+
+### BREAKING CHANGES
+
+* Replace organization_id and user_id contracts with organizationId and userId.
+
 ## [2.0.2](https://github.com/CoCreateJS/crdt/compare/v2.0.1...v2.0.2) (2026-11-07)
 
 
