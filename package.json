@@ -27,10 +27,10 @@
   },
   "main": "./src/index.js",
   "dependencies": {
-    "@cocreate/crud": "^0.0.0-stage",
-    "@cocreate/utils": "^2.0.2"
+    "@cocreate/crud": "^2.0.4",
+    "@cocreate/utils": "^2.0.3"
   },
   "devDependencies": {
-    "@cocreate/webpack": "^2.0.1"
+    "@cocreate/webpack": "^2.0.2"
   }
 }
