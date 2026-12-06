@@ -1,7 +1,7 @@
 {
   "name": "@cocreate/crdt",
   "version": "3.0.0",
-  "description": "CoCreate crdt",
+  "description": "JavaScript collaborative text editing primitives using CRDT sequence operations, with change history, selection mapping, undo and redo, and real-time socket synchronization.",
   "author": "CoCreate LLC",
   "license": "AGPL-3.0",
   "publishConfig": {
@@ -31,5 +31,21 @@
   },
   "devDependencies": {
     "@cocreate/webpack": "^2.0.2"
-  }
+  },
+  "keywords": [
+    "javascript",
+    "browser",
+    "crdt",
+    "collaborative",
+    "realtime",
+    "text-editing",
+    "conflict-free",
+    "replicated-data-types",
+    "synchronization",
+    "undo-redo",
+    "cocreatejs",
+    "shared-editing",
+    "collaboration",
+    "realtime-framework"
+  ]
 }
