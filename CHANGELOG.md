@@ -1,3 +1,10 @@
+## [3.0.2](https://github.com/CoCreateJS/crdt/compare/v3.0.1...v3.0.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* update CoCreate dependency ranges ([0ae6270](https://github.com/CoCreateJS/crdt/commit/0ae6270e5c4b5289f2dae835655742ff0b13fdd5))
+
 ## [3.0.1](https://github.com/CoCreateJS/crdt/compare/v3.0.0...v3.0.1) (2026-12-10)
 
 
