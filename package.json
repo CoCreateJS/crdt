@@ -1,6 +1,6 @@
 {
   "name": "@cocreate/crdt",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "JavaScript collaborative text editing primitives using CRDT sequence operations, with change history, selection mapping, undo and redo, and real-time socket synchronization.",
   "author": "CoCreate LLC",
   "license": "AGPL-3.0",
