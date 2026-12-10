@@ -27,10 +27,10 @@
   },
   "main": "./src/index.js",
   "dependencies": {
-    "@cocreate/utils": "^2.0.3"
+    "@cocreate/utils": "^3.0.0"
   },
   "devDependencies": {
-    "@cocreate/webpack": "^2.0.2"
+    "@cocreate/webpack": "^3.0.0"
   },
   "keywords": [
     "javascript",
